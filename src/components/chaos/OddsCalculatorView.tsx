@@ -20,9 +20,8 @@ export interface OddsCalculatorProps {
 
 const EMPTY_CHAOS_BAG = {};
 
-export default function OddsCalculatorView() {
-  const route = useRoute<RouteProp<BasicStackParamList, 'OddsCalculator'>>();
-  const { campaignId, investigatorIds } = route.params;
+/** Odds calculator for a non-guided campaign; also shown beside the chaos bag on wide screens. */
+export function CampaignOddsCalculator({ campaignId, investigatorIds }: OddsCalculatorProps) {
   const campaign = useCampaign(campaignId);
   const chaosBag = campaign?.chaosBag || EMPTY_CHAOS_BAG;
   const cycleScenarios = useCycleScenarios(campaign?.cycleCode);
@@ -81,4 +80,9 @@ export default function OddsCalculatorView() {
       chaosBagResults={chaosBagResults}
     />
   );
+}
+
+export default function OddsCalculatorView() {
+  const route = useRoute<RouteProp<BasicStackParamList, 'OddsCalculator'>>();
+  return <CampaignOddsCalculator {...route.params} />;
 }

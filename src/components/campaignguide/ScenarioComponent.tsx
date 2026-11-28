@@ -5,6 +5,7 @@ import {
   Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -278,7 +279,7 @@ export default function ScenarioComponent({ showLinkedScenario, standalone, foot
       keyboardVerticalOffset={100}
     >
       <NarrationWrapper>
-        <View style={{ position: 'relative' }}>
+        <View style={[styles.scrollWrapper, Platform.OS === 'web' ? styles.webFill : undefined]}>
           <ScrollView
             ref={scrollViewRef}
             contentContainerStyle={backgroundStyle}
@@ -317,6 +318,13 @@ export default function ScenarioComponent({ showLinkedScenario, standalone, foot
 }
 
 const styles = StyleSheet.create({
+  scrollWrapper: {
+    position: 'relative',
+  },
+  // Web preview only: bound the ScrollView's height so it scrolls in a browser.
+  webFill: {
+    flex: 1,
+  },
   keyboardView: {
     flex: 1,
     flexDirection: 'column',

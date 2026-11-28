@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import * as FileSystem from 'expo-file-system/legacy';
 
@@ -144,8 +145,10 @@ export async function loadAsset<T = any>(assetKey: string): Promise<T> {
         throw new Error(`Failed to download asset ${assetKey}`);
       }
 
-      // Read and parse the JSON file
-      const content = await FileSystem.readAsStringAsync(asset.localUri);
+      // Read and parse the JSON file (the web preview build has no file system)
+      const content = Platform.OS === 'web' ?
+        await (await fetch(asset.localUri)).text() :
+        await FileSystem.readAsStringAsync(asset.localUri);
       const json = JSON.parse(content);
 
       // Cache the parsed result

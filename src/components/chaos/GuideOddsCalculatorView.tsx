@@ -22,9 +22,15 @@ export interface GuideOddsCalculatorProps {
   processedCampaign: ProcessedCampaign | undefined;
 }
 
-export default function GuideOddsCalculatorView() {
-  const route = useRoute<RouteProp<BasicStackParamList, 'Guide.OddsCalculator'>>();
-  const { campaignId, investigatorIds, chaosBag, scenarioId, standalone, processedCampaign } = route.params;
+/** Odds calculator for a guided campaign; also shown beside the chaos bag on wide screens. */
+export function GuideOddsCalculator({
+  campaignId,
+  investigatorIds,
+  chaosBag,
+  scenarioId,
+  standalone,
+  processedCampaign,
+}: GuideOddsCalculatorProps) {
   const chaosBagResults = useChaosBagResults(campaignId);
   const { loading, scenarioCard, scenarioCardText, difficulty, liveChaosBag, scenarioName, scenarioIcon, scenarioCode } = useGuideChaosBag({
     campaignId,
@@ -59,4 +65,9 @@ export default function GuideOddsCalculatorView() {
       chaosBagResults={chaosBagResults}
     />
   );
+}
+
+export default function GuideOddsCalculatorView() {
+  const route = useRoute<RouteProp<BasicStackParamList, 'Guide.OddsCalculator'>>();
+  return <GuideOddsCalculator {...route.params} />;
 }

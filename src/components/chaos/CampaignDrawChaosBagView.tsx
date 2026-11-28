@@ -1,4 +1,5 @@
-import React, { useCallback, useLayoutEffect } from 'react';
+import React, { useCallback, useLayoutEffect, useMemo } from 'react';
+import { map } from 'lodash';
 
 import { t } from 'ttag';
 
@@ -15,6 +16,9 @@ import { CampaignInvestigator } from '@data/scenario/GuidedCampaignLog';
 import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { BasicStackParamList } from '@navigation/types';
 import HeaderButton from '@components/core/HeaderButton';
+import { useSplitFullWidth } from '@components/core/SplitPaneLayout';
+import { CampaignOddsCalculator } from './OddsCalculatorView';
+import ChaosBagWithOddsLayout, { useChaosBagWithOdds } from './ChaosBagWithOddsLayout';
 
 export interface CampaignDrawChaosBagProps {
   campaignId: CampaignId;
@@ -26,6 +30,10 @@ function CampaignDrawChaosBagView() {
   const route = useRoute<RouteProp<BasicStackParamList, 'Campaign.DrawChaosBag'>>();
   const { campaignId, allInvestigators, cycleCode } = route.params;
   const navigation = useNavigation();
+  // In a split view, hide the list so the bag and its odds both fit.
+  useSplitFullWidth();
+  const withOdds = useChaosBagWithOdds();
+  const investigatorIds = useMemo(() => map(allInvestigators, investigator => investigator.card.code), [allInvestigators]);
   const dispatch = useAppDispatch();
   const chaosBag = useNonGuideChaosBag(campaignId);
   const setCampaignChaosBag = useSetCampaignChaosBag();
@@ -60,14 +68,23 @@ function CampaignDrawChaosBagView() {
     })
   }, [navigation, showEditChaosBagDialog]);
   const chaosBagResults = useChaosBagResults(campaignId);
-  return (
+  const bag = (
     <DrawChaosBagComponent
       campaignId={campaignId}
       chaosBag={chaosBag}
       chaosBagResults={chaosBagResults}
       editViewPressed={showEditChaosBagDialog}
-      viewChaosBagOdds={showChaosBagOdds}
+      viewChaosBagOdds={withOdds ? undefined : showChaosBagOdds}
       editable
+    />
+  );
+  if (!withOdds) {
+    return bag;
+  }
+  return (
+    <ChaosBagWithOddsLayout
+      bag={bag}
+      odds={<CampaignOddsCalculator campaignId={campaignId} investigatorIds={investigatorIds} />}
     />
   );
 }

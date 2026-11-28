@@ -125,6 +125,8 @@ import COLORS from '@styles/colors';
 import { Appearance } from 'react-native';
 import { ApolloClient } from '@apollo/client';
 import { Persistor } from 'redux-persist/es/types';
+import SplitStackRoot, { SPLIT_EMPTY_ROUTE } from './SplitStackRoot';
+import SplitEmptyView from './SplitEmptyView';
 import { CHANGE_TAB, BROWSE_CARDS, BROWSE_DECKS, BROWSE_CAMPAIGNS, BROWSE_SETTINGS } from '@actions/types';
 import {
   RootStackParamList,
@@ -142,6 +144,8 @@ const DecksStack = createNativeStackNavigator<DecksStackParamList>();
 const CampaignsStack = createNativeStackNavigator<CampaignsStackParamList>();
 const SettingsStack = createNativeStackNavigator<SettingsStackParamList>();
 const RootStack = createNativeStackNavigator<RootStackParamList>();
+// Detail pane of split views on wide screens; hosts the shared and deck screens.
+const SplitDetailStack = createNativeStackNavigator<RootStackParamList>();
 
 function useNavigatorTheme(includeBackTitle = true): {
   colors: ThemeColors;
@@ -645,6 +649,130 @@ function renderCommonScreens<ParamList extends BasicStackParamList>(
 }
 
 
+// Deck screens cover the tabs on phones; split views also host them in the detail pane.
+function renderDeckScreens(
+  Stack: typeof RootStack,
+  newDeckTitle: string
+) {
+  return (
+    <>
+      <Stack.Screen
+        name="Deck"
+        component={DeckDetailView}
+        options={DeckDetailViewOptions}
+      />
+      <Stack.Screen
+        name="Deck.New"
+        component={NewDeckView}
+        options={{
+          title: newDeckTitle,
+        }}
+      />
+      <Stack.Screen
+        name="Deck.NewOptions"
+        component={NewDeckOptionsDialog}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`New Deck`)}
+      />
+      <Stack.Screen
+        name="Deck.Checklist"
+        component={DeckChecklistView}
+        options={{
+          title: t`Checklist`,
+        }}
+      />
+      <Stack.Screen
+        name="Deck.EditSpecial"
+        component={EditSpecialDeckCardsView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Edit Special Cards`)}
+      />
+      <Stack.Screen
+        name="Deck.EditAddCards"
+        component={DeckEditView}
+        options={DeckEditView.options}
+      />
+      <Stack.Screen
+        name="Deck.DraftCards"
+        component={DeckDraftView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Draft Cards`)}
+      />
+      <Stack.Screen
+        name="Deck.Upgrade"
+        component={DeckUpgradeDialog}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Upgrade Deck`, true)}
+      />
+      <Stack.Screen
+        name="Deck.Description"
+        component={DeckDescriptionView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Notes`)}
+      />
+      <Stack.Screen
+        name="Dialog.CardUpgrade"
+        component={CardUpgradeDialog}
+        options={CardUpgradeDialog.options}
+      />
+      <Stack.Screen
+        name="Deck.History"
+        component={DeckHistoryView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Upgrade History`)}
+      />
+      <Stack.Screen
+        name="Deck.Charts"
+        component={DeckChartsView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Charts`)}
+      />
+      <Stack.Screen
+        name="Deck.DrawSimulator"
+        component={DrawSimulatorView}
+        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Draw Simulator`)}
+      />
+    </>
+  );
+}
+
+function SplitDetailNavigator() {
+  const { screenOptions } = useNavigatorTheme();
+  const newDeckTitle = useLocalizedString(() => t`New Deck`);
+  return (
+    <SplitDetailStack.Navigator
+      screenOptions={({ navigation, route }) => ({
+        ...screenOptions,
+        // The first screen opened from the list sits on top of the placeholder;
+        // a back arrow there would lead nowhere useful.
+        ...(navigation.getState().routes[1]?.key === route.key ? { headerBackVisible: false, headerLeft: () => null } : {}),
+      })}
+    >
+      <SplitDetailStack.Screen
+        name={SPLIT_EMPTY_ROUTE}
+        component={SplitEmptyView}
+        options={{ title: '' }}
+      />
+      {renderCommonScreens(SplitDetailStack)}
+      {renderDeckScreens(SplitDetailStack, newDeckTitle)}
+    </SplitDetailStack.Navigator>
+  );
+}
+
+function makeSplitRoot(List: React.ComponentType, getTitle: () => string) {
+  return function SplitRoot() {
+    const { screenOptions } = useNavigatorTheme();
+    const title = useLocalizedString(getTitle);
+    return (
+      <SplitStackRoot
+        List={List}
+        title={title}
+        headerStyle={screenOptions.headerStyle}
+        headerTitleStyle={screenOptions.headerTitleStyle}
+        DetailNavigator={SplitDetailNavigator}
+      />
+    );
+  };
+}
+
+const BrowseCardsRoot = makeSplitRoot(BrowseCardsView, () => t`Player Cards`);
+const MyDecksRoot = makeSplitRoot(MyDecksView, () => t`Decks`);
+const MyCampaignsRoot = makeSplitRoot(MyCampaignsView, () => t`Campaigns`);
+const SettingsRoot = makeSplitRoot(SettingsView, () => t`Settings`);
+
 function CardsStackNavigator() {
   const { screenOptions } = useNavigatorTheme();
   const playerCardsTitle = useLocalizedString(() => t`Player Cards`);
@@ -653,7 +781,7 @@ function CardsStackNavigator() {
     <CardsStack.Navigator screenOptions={screenOptions}>
       <CardsStack.Screen
         name="BrowseCards"
-        component={BrowseCardsView}
+        component={BrowseCardsRoot}
         options={{
           title: playerCardsTitle,
         }}
@@ -688,7 +816,7 @@ function DecksStackNavigator() {
     >
       <DecksStack.Screen
         name="MyDecks"
-        component={MyDecksView}
+        component={MyDecksRoot}
         options={{
           title: decksTitle,
         }}
@@ -723,7 +851,7 @@ function CampaignsStackNavigator() {
     >
       <CampaignsStack.Screen
         name="MyCampaigns"
-        component={MyCampaignsView}
+        component={MyCampaignsRoot}
         options={{
           title: campaignsTitle,
         }}
@@ -756,7 +884,7 @@ function SettingsStackNavigator() {
     >
       <SettingsStack.Screen
         name="Settings"
-        component={SettingsView}
+        component={SettingsRoot}
         options={{
           title: settingsTitle,
         }}
@@ -900,76 +1028,8 @@ function RootStackNavigator() {
         component={TabNavigatorInner}
         options={{ headerShown: false }}
       />
-      <RootStack.Screen
-        name="Deck"
-        component={DeckDetailView}
-        options={DeckDetailViewOptions}
-      />
-      <RootStack.Screen
-        name="Deck.New"
-        component={NewDeckView}
-        options={{
-          title: newDeckTitle,
-        }}
-      />
-      <RootStack.Screen
-        name="Deck.NewOptions"
-        component={NewDeckOptionsDialog}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params.headerBackgroundColor, t`New Deck`)}
-      />
       {renderCommonScreens(RootStack)}
-      <RootStack.Screen
-        name="Deck.Checklist"
-        component={DeckChecklistView}
-        options={{
-          title: t`Checklist`,
-        }}
-      />
-      <RootStack.Screen
-        name="Deck.EditSpecial"
-        component={EditSpecialDeckCardsView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Edit Special Cards`)}
-      />
-      <RootStack.Screen
-        name="Deck.EditAddCards"
-        component={DeckEditView}
-        options={DeckEditView.options}
-      />
-      <RootStack.Screen
-        name="Deck.DraftCards"
-        component={DeckDraftView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Draft Cards`)}
-      />
-      <RootStack.Screen
-        name="Deck.Upgrade"
-        component={DeckUpgradeDialog}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Upgrade Deck`, true)}
-      />
-      <RootStack.Screen
-        name="Deck.Description"
-        component={DeckDescriptionView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Notes`)}
-      />
-      <RootStack.Screen
-        name="Dialog.CardUpgrade"
-        component={CardUpgradeDialog}
-        options={CardUpgradeDialog.options}
-      />
-      <RootStack.Screen
-        name="Deck.History"
-        component={DeckHistoryView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Upgrade History`)}
-      />
-      <RootStack.Screen
-        name="Deck.Charts"
-        component={DeckChartsView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Charts`)}
-      />
-      <RootStack.Screen
-        name="Deck.DrawSimulator"
-        component={DrawSimulatorView}
-        options={({ route }) => getDeckScreenOptionsWithBackground(route.params?.headerBackgroundColor, t`Draw Simulator`)}
-      />
+      {renderDeckScreens(RootStack, newDeckTitle)}
       <RootStack.Screen
         name="Weakness.Draw"
         component={WeaknessDrawDialog}
