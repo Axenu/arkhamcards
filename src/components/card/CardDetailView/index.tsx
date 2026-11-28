@@ -74,7 +74,13 @@ export interface CardDetailProps {
   headerBackgroundColor?: string;
 }
 
-type Props = Omit<CardDetailProps, 'deckId' | 'deckInvestigatorId'>;
+type Props = Omit<CardDetailProps, 'deckId' | 'deckInvestigatorId'> & {
+  /**
+   * Rendered as a pane inside another screen (split view): leave that
+   * screen's header buttons alone.
+   */
+  embedded?: boolean;
+};
 
 function showFaq(navigation: ArkhamNavigation, id: string, cardName: string) {
   navigation.navigate('Card.Faq', { id, cardName });
@@ -88,9 +94,10 @@ function CardDetailView({
   tabooSetId: tabooSetIdOverride,
   initialCustomizations,
   headerBackgroundColor,
+  embedded,
 }: Props) {
   const navigation = useNavigation();
-  const { backgroundStyle, typography, width } = useContext(StyleContext);
+  const { backgroundStyle, borderStyle, typography, width } = useContext(StyleContext);
   const showSpoilersSelector = useCallback((state: AppState) => propsShowSpoilers || getShowSpoilers(state, pack_code), [propsShowSpoilers, pack_code]);
   const showSpoilersSetting = useSelector(showSpoilersSelector);
 
@@ -127,7 +134,7 @@ function CardDetailView({
     }
   }, [id, showInvestigatorCards, navigation, customizedCard, showInvestigators]);
   useEffect(() => {
-    if (customizedCard) {
+    if (customizedCard && !embedded) {
       const buttonColor = headerBackgroundColor ? 'white' : COLORS.M;
       const rightButtons = rightButtonsForCard(customizedCard, buttonColor);
       navigation.setOptions({
@@ -146,7 +153,7 @@ function CardDetailView({
         ),
       });
     }
-  }, [customizedCard, navigation, handleButtonPress, headerBackgroundColor]);
+  }, [customizedCard, navigation, handleButtonPress, headerBackgroundColor, embedded]);
   if (loading) {
     return <View style={[styles.wrapper, backgroundStyle]} />;
   }
@@ -158,27 +165,45 @@ function CardDetailView({
       </Text>
     );
   }
-  return (
-    <ScrollView style={[styles.wrapper, backgroundStyle]}>
-      <CardDetailComponent
-        width={width}
-        card={customizedCard}
-        backCard={backCard}
-        showSpoilers={showSpoilersSetting || showSpoilers}
-        toggleShowSpoilers={toggleShowSpoilers}
-        showInvestigatorCards={showInvestigatorCards}
-      />
-      { !!customizedCard.customization_options && !!card && (
-        <CardCustomizationOptions
-          card={card}
-          customizationOptions={customizedCard.customization_options}
-          customizationChoices={customizationChoices}
-          width={width}
-          setChoice={setChoice}
-          editable
+  // In a split view the screen header belongs to the list, so the card's
+  // actions get their own toolbar at the top of the pane.
+  const embeddedToolbar = embedded ? (
+    <View style={[styles.toolbar, borderStyle]}>
+      { rightButtonsForCard(customizedCard).map((button) => (
+        <HeaderButtonWithId
+          key={button.id}
+          iconComponent={button.iconComponent}
+          id={button.id}
+          onPress={handleButtonPress}
+          accessibilityLabel={button.accessibilityLabel}
         />
-      ) }
-    </ScrollView>
+      )) }
+    </View>
+  ) : null;
+  return (
+    <View style={[styles.wrapper, backgroundStyle]}>
+      { embeddedToolbar }
+      <ScrollView style={styles.wrapper}>
+        <CardDetailComponent
+          width={width}
+          card={customizedCard}
+          backCard={backCard}
+          showSpoilers={showSpoilersSetting || showSpoilers}
+          toggleShowSpoilers={toggleShowSpoilers}
+          showInvestigatorCards={showInvestigatorCards}
+        />
+        { !!customizedCard.customization_options && !!card && (
+          <CardCustomizationOptions
+            card={card}
+            customizationOptions={customizedCard.customization_options}
+            customizationChoices={customizationChoices}
+            width={width}
+            setChoice={setChoice}
+            editable
+          />
+        ) }
+      </ScrollView>
+    </View>
   );
 }
 
@@ -210,10 +235,35 @@ function CardDetailViewWraper() {
   );
 }
 
+/**
+ * Card details for the detail side of a split view.
+ */
+export function CardDetailPane({ id, pack_code, back_id }: { id: string; pack_code: string; back_id?: string }) {
+  return (
+    <SimpleDeckEditContextProvider deckId={undefined} investigator={undefined}>
+      <CardDetailView
+        key={id}
+        id={id}
+        back_id={back_id}
+        pack_code={pack_code}
+        initialCustomizations={undefined}
+        embedded
+      />
+    </SimpleDeckEditContextProvider>
+  );
+}
+
 export default CardDetailViewWraper;
 
 const styles = StyleSheet.create({
   wrapper: {
     flex: 1,
+  },
+  toolbar: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
 });
