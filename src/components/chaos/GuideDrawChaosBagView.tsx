@@ -20,6 +20,9 @@ import { BasicStackParamList } from '@navigation/types';
 import HeaderTitle from '@components/core/HeaderTitle';
 import HeaderButton from '@components/core/HeaderButton';
 import StyleContext from '@styles/StyleContext';
+import { useSplitFullWidth } from '@components/core/SplitPaneLayout';
+import { GuideOddsCalculator } from './GuideOddsCalculatorView';
+import ChaosBagWithOddsLayout, { useChaosBagWithOdds } from './ChaosBagWithOddsLayout';
 
 export interface GuideDrawChaosBagProps extends CampaignGuideInputProps {
   scenarioId?: string;
@@ -31,6 +34,9 @@ function GuideDrawChaosBagView() {
   const route = useRoute<RouteProp<BasicStackParamList, 'Guide.DrawChaosBag'>>();
   const { campaignId, scenarioId, standalone, investigatorIds } = route.params;
   const navigation = useNavigation();
+  // In a split view, hide the list so the bag and its odds both fit.
+  useSplitFullWidth();
+  const withOdds = useChaosBagWithOdds();
   const { lang } = useContext(LanguageContext);
   const { colors } = useContext(StyleContext);
   const campaignData = useContext(CampaignGuideContext);
@@ -88,17 +94,34 @@ function GuideDrawChaosBagView() {
   if (loading || !theChaosBag) {
     return <LoadingSpinner />
   }
+  const bag = (
+    <DrawChaosBagComponent
+      campaignId={campaignId}
+      chaosBag={theChaosBag}
+      chaosBagResults={chaosBagResults}
+      viewChaosBagOdds={withOdds ? undefined : showOdds}
+      editViewPressed={showDialog}
+      scenarioCardText={scenarioCardText}
+      difficulty={difficulty}
+    />
+  );
   return (
     <View style={styles.container}>
-      <DrawChaosBagComponent
-        campaignId={campaignId}
-        chaosBag={theChaosBag}
-        chaosBagResults={chaosBagResults}
-        viewChaosBagOdds={showOdds}
-        editViewPressed={showDialog}
-        scenarioCardText={scenarioCardText}
-        difficulty={difficulty}
-      />
+      { withOdds ? (
+        <ChaosBagWithOddsLayout
+          bag={bag}
+          odds={(
+            <GuideOddsCalculator
+              campaignId={campaignId}
+              chaosBag={theChaosBag}
+              investigatorIds={investigatorIds}
+              scenarioId={scenarioId}
+              standalone={standalone}
+              processedCampaign={processedCampaign}
+            />
+          )}
+        />
+      ) : bag }
       { dialog }
     </View>
   );

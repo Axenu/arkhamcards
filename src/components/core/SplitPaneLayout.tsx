@@ -1,5 +1,6 @@
-import React, { useContext, useMemo } from 'react';
+import React, { useCallback, useContext, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import StyleContext from '@styles/StyleContext';
 
@@ -18,19 +19,25 @@ const LIST_FRACTION = 0.4;
 
 export interface SplitLayout {
   split: boolean;
+  /** The list is hidden (but kept mounted) so the detail pane gets the whole width. */
+  listHidden: boolean;
   listWidth: number;
   detailWidth: number;
 }
 
-export function computeSplitLayout(width: number): SplitLayout {
+export function computeSplitLayout(width: number, detailFullWidth = false): SplitLayout {
   if (width < SPLIT_VIEW_MIN_WIDTH) {
-    return { split: false, listWidth: width, detailWidth: width };
+    return { split: false, listHidden: false, listWidth: width, detailWidth: width };
   }
   const listWidth = Math.round(
     Math.min(LIST_MAX_WIDTH, Math.max(LIST_MIN_WIDTH, width * LIST_FRACTION))
   );
+  if (detailFullWidth) {
+    return { split: true, listHidden: true, listWidth, detailWidth: width };
+  }
   return {
     split: true,
+    listHidden: false,
     listWidth,
     detailWidth: width - listWidth - StyleSheet.hairlineWidth,
   };
@@ -43,6 +50,28 @@ export function computeSplitLayout(width: number): SplitLayout {
 export function useSplitLayout(): SplitLayout {
   const { width } = useContext(StyleContext);
   return useMemo(() => computeSplitLayout(width), [width]);
+}
+
+/**
+ * Lets a detail screen ask its split view to hide the list while the screen
+ * is focused. The argument is +1 to ask, -1 to withdraw.
+ */
+export const SplitFullWidthContext = React.createContext<((delta: 1 | -1) => void) | undefined>(undefined);
+
+/**
+ * For detail screens that make good use of the whole window (e.g. the chaos
+ * bag with its odds calculator alongside): while focused, the split view's
+ * list is hidden and this screen gets the full width. No effect elsewhere.
+ */
+export function useSplitFullWidth() {
+  const request = useContext(SplitFullWidthContext);
+  useFocusEffect(useCallback(() => {
+    if (!request) {
+      return undefined;
+    }
+    request(1);
+    return () => request(-1);
+  }, [request]));
 }
 
 /**
@@ -71,14 +100,19 @@ interface Props {
  */
 export default function SplitPaneLayout({ layout, list, detail }: Props) {
   const { borderStyle, backgroundStyle } = useContext(StyleContext);
+  const { listHidden } = layout;
   return (
     <View style={[styles.row, backgroundStyle]}>
-      <View style={{ width: layout.listWidth }}>
-        <PaneWidthProvider width={layout.listWidth}>
-          { list }
-        </PaneWidthProvider>
+      { /* Hidden lists stay mounted so they keep their scroll position. */ }
+      <View style={listHidden ? styles.hiddenList : { width: layout.listWidth }}>
+        { /* Inner view keeps the list's normal width so it doesn't re-layout while hidden. */ }
+        <View style={[styles.listInner, { width: layout.listWidth }]}>
+          <PaneWidthProvider width={layout.listWidth}>
+            { list }
+          </PaneWidthProvider>
+        </View>
       </View>
-      <View style={[styles.divider, borderStyle]} />
+      { !listHidden && <View style={[styles.divider, borderStyle]} /> }
       <View style={[styles.detail, { width: layout.detailWidth }]}>
         <PaneWidthProvider width={layout.detailWidth}>
           { detail }
@@ -92,6 +126,13 @@ const styles = StyleSheet.create({
   row: {
     flex: 1,
     flexDirection: 'row',
+  },
+  listInner: {
+    flex: 1,
+  },
+  hiddenList: {
+    width: 0,
+    overflow: 'hidden',
   },
   divider: {
     borderLeftWidth: StyleSheet.hairlineWidth,

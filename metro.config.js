@@ -31,6 +31,7 @@ const WEB_GENERIC_STUB_PREFIXES = [
   "react-native-config",
   "@react-native-documents/picker",
   "expo-key-event",
+  "expo-keep-awake",
 ];
 
 function resolveWebStub(moduleName) {

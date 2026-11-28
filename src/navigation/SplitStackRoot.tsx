@@ -1,4 +1,4 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   CommonActions,
   NavigationContext,
@@ -11,7 +11,8 @@ import { Header } from '@react-navigation/elements';
 import { NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { StyleSheet, View } from 'react-native';
 
-import SplitPaneLayout, { useSplitLayout } from '@components/core/SplitPaneLayout';
+import StyleContext from '@styles/StyleContext';
+import SplitPaneLayout, { computeSplitLayout, SplitFullWidthContext } from '@components/core/SplitPaneLayout';
 
 type Navigation = NavigationProp<ParamListBase>;
 
@@ -94,7 +95,13 @@ function findScreensForDetailPane(navigation: Navigation): PendingTransfer | nul
  */
 export default function SplitStackRoot({ List, title, headerStyle, headerTitleStyle, DetailNavigator }: Props) {
   const navigation = useNavigation<Navigation>();
-  const layout = useSplitLayout();
+  const { width } = useContext(StyleContext);
+  // Number of focused detail screens asking for the full width (see useSplitFullWidth).
+  const [fullWidthRequests, setFullWidthRequests] = useState(0);
+  const requestFullWidth = useCallback((delta: 1 | -1) => {
+    setFullWidthRequests(count => Math.max(0, count + delta));
+  }, []);
+  const layout = useMemo(() => computeSplitLayout(width, fullWidthRequests > 0), [width, fullWidthRequests]);
   const detailNavigation = useRef<Navigation | null>(null);
   const [listOptions, setListOptions] = useState<ListHeaderOptions>({});
 
@@ -218,7 +225,9 @@ export default function SplitStackRoot({ List, title, headerStyle, headerTitleSt
       )}
       detail={(
         <SplitDetailContext.Provider value={onDetailNavigation}>
-          <DetailNavigator />
+          <SplitFullWidthContext.Provider value={requestFullWidth}>
+            <DetailNavigator />
+          </SplitFullWidthContext.Provider>
         </SplitDetailContext.Provider>
       )}
     />

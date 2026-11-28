@@ -38,7 +38,8 @@ interface Props {
   difficulty?: CampaignDifficulty;
   chaosBagResults: ChaosBagResultsT;
   scenarioCardText?: string;
-  viewChaosBagOdds: () => void;
+  /** Omit when the odds calculator is already on screen (wide layouts). */
+  viewChaosBagOdds?: () => void;
   editViewPressed: () => void;
   editable?: boolean;
 }
@@ -366,6 +367,10 @@ export default function DrawChaosBagComponent(props: Props) {
   }, [chaosBagResults.drawnTokens, typography, handleClearTokensPressed, fontScale])
   const oddsButton = useMemo(() => {
     const drawnTokens = chaosBagResults.drawnTokens;
+    if (!viewChaosBagOdds) {
+      // Keep the space so the buttons on the other side stay put.
+      return <View style={{ flex: 1 }} />;
+    }
     return (
       <View style={[styles.advancedButton, styles.advancedButtonRight, { paddingTop: fontScale * 18 * 2 + xs, flex: 1 }]}>
         <TouchableWithoutFeedback onPress={viewChaosBagOdds}>
