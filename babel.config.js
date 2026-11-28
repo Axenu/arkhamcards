@@ -1,4 +1,6 @@
-module.exports = {
+module.exports = (api) => {
+  const platform = api.caller((caller) => caller && caller.platform);
+  return {
   presets: [
     ['babel-preset-expo', {
       decorators: {
@@ -7,6 +9,9 @@ module.exports = {
     }],
   ],
   plugins: [
+    // Web preview only: Hermes runs `const` like `var`, so a few circular imports
+    // that are harmless on device would throw TDZ errors in a browser.
+    ...(platform === 'web' ? ['@babel/plugin-transform-block-scoping'] : []),
     [
       'module-resolver',
       {
@@ -36,4 +41,5 @@ module.exports = {
       },
     ],
   ],
+};
 };

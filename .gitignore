@@ -97,4 +97,4 @@ rnvi-fonts/
 
 # translations
 *.mocredentials.json
-*.mo
+*.modist-web/
