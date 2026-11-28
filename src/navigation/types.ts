@@ -167,11 +167,9 @@ export type CardsStackParamList = BasicStackParamList & {
   BrowseCards: undefined;
 };
 
-// Root Stack Navigator types (screens that cover entire app)
-export type RootStackParamList = BasicStackParamList & {
-  Tabs: undefined;
-
-  // Deck screens (root level)
+// Deck screens: full screen over the tabs on phones, and also hosted in the
+// detail pane of split views on wide screens.
+export type DeckScreensParamList = {
   Deck: DeckDetailProps;
   'Deck.New': NewDeckProps;
   'Deck.NewOptions': NewDeckOptionsProps;
@@ -186,6 +184,13 @@ export type RootStackParamList = BasicStackParamList & {
   'Deck.History': DeckHistoryProps;
   'Deck.Charts': DeckChartsProps;
   'Deck.DrawSimulator': DrawSimulatorProps;
+};
+
+// Root Stack Navigator types (screens that cover entire app)
+export type RootStackParamList = BasicStackParamList & DeckScreensParamList & {
+  Tabs: undefined;
+  // Placeholder shown in the detail pane of a split view before anything is selected
+  'Split.Empty': undefined;
   'Settings.SafeMode': SafeModeViewProps;
 
   // Weakness screens (root level)

@@ -56,7 +56,6 @@ import { DeckEditContext, useDeckDeltas, useCurrentDeckTabooSet } from '@compone
 import LatestDeckT from '@data/interfaces/LatestDeckT';
 import { useNavigation } from '@react-navigation/native';
 import { cardInCollection } from '@data/types/cardHelpers';
-import CardPressOverrideContext from '@components/cardlist/CardPressOverrideContext';
 
 interface Props {
   deck?: LatestDeckT;
@@ -804,8 +803,6 @@ export default function DbCardResultList(props: Props) {
   // const { deckEdits, deckId } = useContext(DeckEditContext);
   const customizations = useLiveCustomizations(deck);
   const { borderStyle, colors, fontScale, typography, width } = useContext(StyleContext);
-  const cardPressOverride = useContext(CardPressOverrideContext);
-  const selectedCode = cardPressOverride?.selectedCode;
   const tabooSetOverride = useCurrentDeckTabooSet();
   const tabooSetSelctor = useMemo(makeTabooSetSelector, []);
   const tabooSetId = useSelector((state: AppState) => tabooSetSelctor(state, tabooSetOverride));
@@ -863,10 +860,6 @@ export default function DbCardResultList(props: Props) {
   const cardOnPressId = useCallback((id: string, card: ListCard) => {
     const currentSingleCardView = singleCardViewRef.current;
     cardPressed && cardPressed(card);
-    if (cardPressOverride) {
-      cardPressOverride.onCardPress(card);
-      return;
-    }
     if (currentSingleCardView) {
       showCard(
         navigation,
@@ -904,7 +897,7 @@ export default function DbCardResultList(props: Props) {
         initialCustomizations: customizations,
       }
     );
-  }, [navigation, colors, customizations, fullFeedRef, showSpoilerCards, tabooSetOverride, deckId, investigator, specialMode, cardPressed, cardPressOverride]);
+  }, [navigation, colors, customizations, fullFeedRef, showSpoilerCards, tabooSetOverride, deckId, investigator, specialMode, cardPressed]);
   const { lang } = useContext(LanguageContext);
   const renderItem = useCallback((item: Item) => {
     switch (item.type) {
@@ -927,7 +920,7 @@ export default function DbCardResultList(props: Props) {
             card={card}
             onPressId={cardOnPressId}
             id={item.id}
-            backgroundColor={selectedCode === card.code ? colors.L20 : 'transparent'}
+            backgroundColor="transparent"
             control={deckId !== undefined ? ({
               type: 'deck',
               limit: deck_limit,
@@ -981,7 +974,7 @@ export default function DbCardResultList(props: Props) {
     }
   }, [mode, deckId, packInCollection, ignore_collection, width, typography, borderStyle,
     headerItems, expandSearchControls, totalFooterPadding, investigator,
-    cardOnPressId, renderCard, selectedCode, colors,
+    cardOnPressId, renderCard,
   ]);
   const heightForItem = useCallback((item: Item): number => {
     return itemHeight(item, fontScale, headerHeight || 0, lang);
